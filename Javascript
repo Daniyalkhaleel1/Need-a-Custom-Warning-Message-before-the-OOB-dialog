@@ -1,0 +1,27 @@
+function onResolveCase(primaryControl) {
+    var formContext = primaryControl;
+    var caseId = formContext.data.entity.getId().replace(/[{}]/g, "");
+
+    // Fetch draft email activities related to this case
+    Xrm.WebApi.retrieveMultipleRecords("email",
+        "?$select=activityid,subject,statuscode" +
+        "&$filter=_regardingobjectid_value eq " + caseId + " and statuscode eq 1" // 1 = Draft
+    ).then(
+        function success(result) {
+            if (result.entities.length > 0) {
+                // If draft emails exist
+                var draftCount = result.entities.length;
+                Xrm.Utility.alertDialog(
+                    "This Case has " + draftCount + " draft email(s). Please resolve them before closing the Case."
+                );
+                // Prevent process (don’t open OOB dialog)
+            } else {
+                // No draft emails → Open OOB Resolve Case dialog
+                Xrm.Command.openDialog("resolveincident", { entityId: caseId });
+            }
+        },
+        function (error) {
+            console.log(error.message);
+        }
+    );
+}
